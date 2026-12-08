@@ -1,0 +1,49 @@
+services:
+  database:
+    image: postgres:17
+    container_name: bibliotech-database
+    restart: always
+    environment:
+      POSTGRES_DB: altis_library_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./_library-backend/library-backend
+      dockerfile: Dockerfile
+    container_name: bibliotech-backend
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/altis_library_db
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: admin
+      JWT_SECRET: "bibliotech-local-development-secret-2026"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./library-frontend
+      dockerfile: Dockerfile
+    container_name: bibliotech-frontend
+    restart: always
+    ports:
+      - "9000:80"
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
